@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>ChartGPT | History</title>
+    <style>
+        body { background: #0f172a; color: white; font-family: sans-serif; padding: 50px; }
+        .card { background: #1e293b; padding: 20px; border-radius: 12px; margin-bottom: 10px; border-left: 4px solid #6366f1; }
+        .back { color: #6366f1; text-decoration: none; font-weight: bold; margin-bottom: 20px; display: block; }
+    </style>
+</head>
+<body>
+    <a href="/dashboard" class="back">← Back to Dashboard</a>
+    <h1>Research History</h1>
+    {% for item in history %}
+    <div class="card">
+        <h3>{{ item.query }}</h3>
+        <p>Type: {{ item.type }} | {{ item.time }}</p>
+    </div>
+    {% endfor %}
+</body>
+</html>

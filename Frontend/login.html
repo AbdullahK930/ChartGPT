@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>ChartGPT | Login</title>
+    <style>
+        body { font-family: 'Segoe UI'; background: #030712; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; color: white; }
+        .card { background: white; padding: 40px; border-radius: 20px; width: 350px; text-align: center; color: #333; }
+        input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; }
+        .btn { width: 100%; padding: 12px; background: #10a37f; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        .error { background: #f8d7da; color: #721c24; padding: 10px; border-radius: 8px; margin-bottom: 15px; font-size: 13px; }
+        .success { background: #d4edda; color: #155724; padding: 10px; border-radius: 8px; margin-bottom: 15px; font-size: 13px; }
+
+        /* Popup overlay */
+        .popup-overlay {
+            display: none; position: fixed; inset: 0;
+            background: rgba(0,0,0,0.6); z-index: 999;
+            justify-content: center; align-items: center;
+        }
+        .popup-overlay.show { display: flex; }
+        .popup-box {
+            background: white; color: #333; border-radius: 16px;
+            padding: 36px 30px; width: 320px; text-align: center;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+        }
+        .popup-box .icon { font-size: 40px; margin-bottom: 12px; }
+        .popup-box h3 { margin: 0 0 10px; font-size: 18px; }
+        .popup-box p { font-size: 13px; color: #666; margin-bottom: 22px; line-height: 1.6; }
+        .popup-box .p-btn {
+            display: block; width: 100%; padding: 11px;
+            background: #10a37f; color: white; border: none;
+            border-radius: 8px; font-weight: bold; cursor: pointer;
+            text-decoration: none; font-size: 14px; margin-bottom: 10px;
+        }
+        .popup-box .p-btn.outline {
+            background: transparent; color: #10a37f;
+            border: 1px solid #10a37f;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Popup: not registered -->
+    <div class="popup-overlay {% if error and 'not registered' in error %}show{% endif %}" id="notRegisteredPopup">
+        <div class="popup-box">
+            <div class="icon">👤</div>
+            <h3>Account Not Found</h3>
+            <p>No account exists with this email address. Please sign up first to get started.</p>
+            <a href="/signup" class="p-btn">Create an Account</a>
+            <button class="p-btn outline" onclick="document.getElementById('notRegisteredPopup').classList.remove('show')">Try Again</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Login</h2>
+
+        {% if error and 'not registered' not in error %}
+            <div class="error">{{ error }}</div>
+        {% endif %}
+
+        {% if success %}
+            <div class="success">{{ success }}</div>
+        {% endif %}
+
+        <form action="/login" method="POST">
+            <input type="email" name="email" placeholder="Email Address" required>
+            <input type="password" name="password" placeholder="Password" required>
+            <button class="btn" type="submit">Login</button>
+        </form>
+
+        <p style="font-size: 13px; margin-top: 20px;">No account? <a href="/signup" style="color:#10a37f; text-decoration:none; font-weight:bold;">Sign Up</a></p>
+    </div>
+
+</body>
+</html>

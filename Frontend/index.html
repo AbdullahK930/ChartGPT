@@ -1,0 +1,1383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>ChartGPT | Analytical Intelligence</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/vega@5"></script>
+    <script src="https://cdn.jsdelivr.net/npm/vega-lite@5"></script>
+    <script src="https://cdn.jsdelivr.net/npm/vega-embed@6"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        :root {
+            --neon:    #00f2fe;
+            --accent:  #4facfe;
+            --purple:  #a78bfa;
+            --bg:      #020408;
+            --surface: rgba(6,12,28,0.97);
+            --s2:      rgba(10,20,42,0.80);
+            --border:  rgba(0,242,254,0.07);
+            --borderB: rgba(0,242,254,0.28);
+            --text:    #dde6f0;
+            --muted:   #3d5470;
+            --glow:    0 0 30px rgba(0,242,254,0.12);
+
+            /* ── FONT SIZES — single source of truth ─────────────── */
+            --fs-xs:   11px;   /* tiny labels, type tags           */
+            --fs-sm:   13px;   /* table cells, sidebar labels      */
+            --fs-base: 14px;   /* body text, inputs, query box     */
+            --fs-md:   15px;   /* step titles, tab buttons         */
+            --fs-lg:   18px;   /* stat values                      */
+            --fs-xl:   22px;   /* logo                             */
+        }
+
+        *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+        body {
+            font-family:'JetBrains Mono',monospace;
+            background:var(--bg);
+            color:var(--text);
+            font-size:var(--fs-base);
+            height:100vh; width:100vw;
+            overflow:hidden;
+        }
+
+        /* ═══ WELCOME SCREEN ═════════════════════════════════════════ */
+        #welcome-screen {
+            position:fixed; inset:0; z-index:900;
+            display:flex; align-items:center; justify-content:center;
+            background:var(--bg); overflow:hidden;
+            transition:opacity .9s ease, transform .9s ease;
+        }
+        #welcome-screen.hide { opacity:0; transform:scale(1.04); pointer-events:none; }
+
+        .w-grid {
+            position:absolute; inset:0;
+            background-image:
+                linear-gradient(rgba(0,242,254,.035) 1px, transparent 1px),
+                linear-gradient(90deg,rgba(0,242,254,.035) 1px, transparent 1px);
+            background-size:52px 52px;
+            animation:gridPulse 7s ease-in-out infinite;
+        }
+        @keyframes gridPulse { 0%,100%{opacity:.4} 50%{opacity:1} }
+
+        .w-scan {
+            position:absolute; inset:0; pointer-events:none;
+            background:linear-gradient(to bottom,
+                transparent 0%, rgba(0,242,254,.018) 50%, transparent 100%);
+            background-size:100% 200px;
+            animation:scanline 6s linear infinite;
+        }
+        @keyframes scanline { from{background-position:0 -200px} to{background-position:0 100vh} }
+
+        .orb { position:absolute; border-radius:50%; filter:blur(90px); pointer-events:none; }
+        .orb1 { width:520px;height:520px; background:rgba(0,242,254,.065); top:-160px; left:-120px;
+                 animation:orbF 11s ease-in-out infinite; }
+        .orb2 { width:360px;height:360px; background:rgba(79,172,254,.055); bottom:-80px; right:80px;
+                 animation:orbF 13s ease-in-out infinite reverse; }
+        .orb3 { width:220px;height:220px; background:rgba(167,139,250,.045); top:45%; right:-60px;
+                 animation:orbF 9s ease-in-out infinite; animation-delay:-5s; }
+        @keyframes orbF {
+            0%,100%{transform:translate(0,0)scale(1)}
+            33%{transform:translate(25px,-18px)scale(1.04)}
+            66%{transform:translate(-18px,14px)scale(.96)}
+        }
+
+        .w-content { position:relative; z-index:1; text-align:center; padding:0 20px; }
+        .w-badge {
+            display:inline-block; padding:5px 18px;
+            border:1px solid var(--borderB); border-radius:100px;
+            font-size:var(--fs-xs); letter-spacing:4px; color:var(--neon);
+            margin-bottom:32px;
+            animation:badgePulse 3.5s ease-in-out infinite, fadeUp .8s .1s both;
+        }
+        @keyframes badgePulse{0%,100%{box-shadow:0 0 8px rgba(0,242,254,.2)}50%{box-shadow:0 0 22px rgba(0,242,254,.5)}}
+
+        .w-title {
+            font-family:'Syne',sans-serif;
+            font-size:clamp(4.5rem,11vw,9rem);
+            font-weight:800; letter-spacing:-3px;
+            color:#fff; line-height:1; margin-bottom:22px;
+            position:relative; animation:fadeUp .8s .25s both;
+        }
+        .w-title span { color:var(--neon); }
+        .w-title::before,.w-title::after {
+            content:attr(data-text); position:absolute; top:0; left:0; width:100%;
+        }
+        .w-title::before {
+            color:rgba(0,242,254,.7);
+            animation:glA 5s 2s infinite;
+            clip-path:polygon(0 0,100% 0,100% 38%,0 38%);
+        }
+        .w-title::after {
+            color:rgba(79,172,254,.65);
+            animation:glB 5s 2s infinite;
+            clip-path:polygon(0 62%,100% 62%,100% 100%,0 100%);
+        }
+        @keyframes glA {0%,90%,100%{transform:none;opacity:0}91%{transform:translate(-4px);opacity:1}93%{transform:translate(4px);opacity:1}94%{opacity:0}}
+        @keyframes glB {0%,94%,100%{transform:none;opacity:0}95%{transform:translate(4px);opacity:1}97%{transform:translate(-4px);opacity:1}98%{opacity:0}}
+
+        .w-sub {
+            color:var(--muted); font-size:var(--fs-base); letter-spacing:2px;
+            margin-bottom:52px; animation:fadeUp .8s .45s both;
+        }
+        .w-btn {
+            background:linear-gradient(135deg,var(--neon),var(--accent));
+            color:#000; border:none; padding:17px 55px;
+            font-family:'Syne',sans-serif; font-size:var(--fs-sm);
+            font-weight:700; letter-spacing:3px; cursor:pointer;
+            border-radius:4px; position:relative; overflow:hidden;
+            animation:fadeUp .8s .7s both; transition:transform .3s, box-shadow .3s;
+        }
+        .w-btn::before {
+            content:''; position:absolute; top:0; left:-100%;
+            width:100%; height:100%;
+            background:linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent);
+            transition:left .5s;
+        }
+        .w-btn:hover::before{left:100%}
+        .w-btn:hover{transform:translateY(-3px);box-shadow:0 16px 44px rgba(0,242,254,.38)}
+
+        @keyframes fadeUp{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+
+        /* ═══ APP SHELL ═══════════════════════════════════════════════ */
+        #app-shell {
+            display:none; height:100vh; width:100vw;
+            background:var(--bg)
+                radial-gradient(circle at 18% 0%,rgba(0,242,254,.025) 0%,transparent 48%);
+        }
+
+        /* ─── History pane ─────────────────────────────────────────── */
+        .h-pane {
+            width:200px; min-width:200px;
+            background:var(--surface); border-right:1px solid var(--border);
+            padding:18px 14px; overflow-y:auto;
+            display:flex; flex-direction:column; gap:6px;
+        }
+        .h-pane h4 {
+            font-family:'Syne',sans-serif; font-size:var(--fs-xs);
+            letter-spacing:4px; color:var(--neon); margin-bottom:6px;
+        }
+        .h-item {
+            padding:10px 11px; border-radius:5px; font-size:var(--fs-xs);
+            color:var(--muted); cursor:pointer; word-break:break-word;
+            border:1px solid transparent; transition:all .2s; line-height:1.5;
+        }
+        .h-item:hover{color:var(--neon);border-color:var(--border);background:rgba(0,242,254,.03)}
+
+        /* ─── Sidebar ──────────────────────────────────────────────── */
+        .sidebar {
+            width:300px; min-width:300px;
+            background:var(--surface); border-right:1px solid var(--border);
+            padding:22px 18px; display:flex; flex-direction:column;
+            gap:14px; overflow-y:auto;
+        }
+        .s-logo {
+            font-family:'Syne',sans-serif; font-size:var(--fs-xl); font-weight:800;
+            letter-spacing:-.5px; padding-bottom:14px; border-bottom:1px solid var(--border);
+        }
+        .s-logo span{color:var(--neon)}
+
+        .step-card {
+            background:var(--s2); border:1px solid var(--border);
+            border-radius:10px; padding:18px; transition:all .4s;
+        }
+        .step-card.active{border-color:var(--borderB);box-shadow:var(--glow)}
+        .step-card.disabled{opacity:.22;pointer-events:none}
+
+        .step-title{
+            font-family:'Syne',sans-serif; font-size:var(--fs-sm);
+            font-weight:700; letter-spacing:2px; color:var(--text);
+            margin-bottom:13px; display:flex; align-items:center; gap:8px;
+        }
+        .step-num{
+            display:inline-flex; width:20px; height:20px; align-items:center;
+            justify-content:center; border-radius:50%;
+            background:var(--neon); color:#000; font-size:var(--fs-xs);
+            font-weight:700; flex-shrink:0;
+        }
+
+        .dtoggle{
+            display:flex; background:rgba(0,0,0,.45);
+            border-radius:7px; padding:3px; gap:3px; margin-bottom:12px;
+        }
+        .dtoggle-btn{
+            flex:1; padding:8px; background:transparent; border:none;
+            color:var(--muted); font-family:'JetBrains Mono',monospace;
+            font-size:var(--fs-xs); cursor:pointer; border-radius:5px; transition:all .2s;
+        }
+        .dtoggle-btn.on{background:var(--surface);color:var(--neon);border:1px solid var(--borderB)}
+
+        .pro-input{
+            width:100%; background:rgba(0,0,0,.42);
+            border:1px solid rgba(255,255,255,.07); border-radius:6px;
+            color:var(--text); padding:10px 12px;
+            font-family:'JetBrains Mono',monospace; font-size:var(--fs-sm);
+            transition:border .3s; resize:none; line-height:1.6;
+        }
+        .pro-input:focus{outline:none;border-color:var(--neon)}
+
+        .act-btn{
+            width:100%;
+            background:linear-gradient(135deg,var(--neon),var(--accent));
+            color:#000; border:none; padding:12px;
+            border-radius:6px; font-family:'Syne',sans-serif;
+            font-size:var(--fs-sm); font-weight:700; letter-spacing:1.5px;
+            cursor:pointer; margin-top:10px; transition:all .3s;
+        }
+        .act-btn:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,242,254,.26)}
+        .act-btn.ghost{
+            background:transparent; color:var(--neon); border:1px solid var(--borderB);
+        }
+        .act-btn.ghost:hover{background:rgba(0,242,254,.08)}
+
+        .edit-table-btn{
+            display:none; width:100%; background:transparent;
+            border:1px dashed var(--borderB); color:var(--neon);
+            padding:9px; border-radius:6px; font-family:'JetBrains Mono',monospace;
+            font-size:var(--fs-xs); letter-spacing:1px; cursor:pointer;
+            margin-top:8px; transition:all .2s;
+        }
+        .edit-table-btn:hover{background:rgba(0,242,254,.06)}
+
+        /* ─── Main Stage ───────────────────────────────────────────── */
+        .main-stage{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+
+        .top-nav{
+            display:flex; align-items:center;
+            padding:0 26px; height:56px;
+            border-bottom:1px solid var(--border);
+            background:var(--surface); gap:0; flex-shrink:0;
+        }
+        .tab-btn{
+            background:transparent; border:none;
+            color:var(--muted); font-family:'Syne',sans-serif;
+            font-size:var(--fs-sm); font-weight:600; letter-spacing:2px;
+            cursor:pointer; padding:0 20px; height:100%;
+            position:relative; transition:color .3s;
+        }
+        .tab-btn.on{color:var(--neon)}
+        .tab-btn.on::after{
+            content:''; position:absolute; bottom:0; left:0;
+            width:100%; height:2px; background:var(--neon);
+            box-shadow:0 -2px 10px var(--neon);
+        }
+        .nav-meta{margin-left:auto;font-size:var(--fs-xs);color:var(--muted)}
+
+        /* ─── Views ────────────────────────────────────────────────── */
+        .view{flex:1;padding:22px 26px;overflow-y:auto;display:none;flex-direction:column;gap:16px}
+        .view.on{display:flex}
+
+        /* ─── Table View ───────────────────────────────────────────── */
+        .meta-row{display:flex;gap:10px;flex-shrink:0}
+        .stat-box{
+            background:var(--s2); border:1px solid var(--border);
+            border-radius:8px; padding:11px 20px;
+        }
+        .stat-v{font-size:var(--fs-lg);font-weight:400;color:var(--neon)}
+        .stat-l{font-size:var(--fs-xs);letter-spacing:2px;color:var(--muted);margin-top:2px}
+
+        .tbl-wrap{overflow-x:auto;border-radius:8px;border:1px solid var(--border);flex:1;min-height:0}
+        table{width:100%;border-collapse:collapse}
+        thead th{
+            background:rgba(0,242,254,.04); padding:12px 16px;
+            text-align:left; font-size:var(--fs-sm); letter-spacing:1px;
+            color:var(--accent); border-bottom:1px solid var(--border);
+            white-space:nowrap;
+            transition:background .4s, color .4s, transform .4s,
+                        box-shadow .4s, opacity .4s, filter .4s;
+        }
+        tbody td{
+            padding:10px 16px; font-size:var(--fs-sm); color:var(--text);
+            border-bottom:1px solid rgba(255,255,255,.025);
+            transition:background .4s, color .4s, opacity .4s, filter .4s;
+        }
+        tbody tr:last-child td{border-bottom:none}
+        tbody tr:hover td{background:rgba(0,242,254,.018)}
+        .type-tag{
+            font-size:9px; padding:2px 6px; border-radius:3px;
+            background:rgba(255,255,255,.05); color:var(--muted);
+            margin-left:5px; text-transform:uppercase; letter-spacing:0;
+        }
+
+        /* Column highlight / dim */
+        thead th.col-hi{
+            background:rgba(0,242,254,.13)!important; color:var(--neon)!important;
+            border-top:2px solid var(--neon);
+            text-shadow:0 0 12px rgba(0,242,254,.5);
+            box-shadow:0 4px 24px rgba(0,242,254,.08)!important;
+        }
+        tbody td.col-hi{background:rgba(0,242,254,.05)!important;color:var(--neon)!important;font-weight:500}
+        thead th.col-dim{opacity:.15;filter:blur(.4px)}
+        tbody td.col-dim{opacity:.12;filter:blur(.4px)}
+
+        /* ─── Chart Gallery ────────────────────────────────────────── */
+        .ai-bar{
+            background:var(--s2); border:1px solid var(--border);
+            border-left:3px solid var(--neon); border-radius:8px;
+            padding:13px 18px; font-size:var(--fs-sm); color:var(--neon); flex-shrink:0;
+        }
+        .chart-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px}
+        .c-card{
+            background:var(--s2); border:1px solid var(--border);
+            border-radius:10px; padding:20px; cursor:pointer; transition:all .3s;
+        }
+        .c-card:hover{
+            border-color:var(--borderB); transform:translateY(-4px);
+            box-shadow:0 14px 40px rgba(0,0,0,.5),var(--glow);
+        }
+        .c-label{
+            font-family:'Syne',sans-serif; font-size:var(--fs-xs);
+            letter-spacing:2px; color:var(--muted); margin-bottom:13px;
+            display:flex; justify-content:space-between; align-items:center;
+        }
+        .c-type-badge{
+            font-size:var(--fs-xs); padding:2px 10px; border-radius:20px;
+            border:1px solid var(--borderB); color:var(--neon); text-transform:uppercase;
+        }
+
+        /* ─── Detail View ─────────────────────────────────────────────
+           Layout: 3 rows stacked vertically in a scrollable column.
+           Row 1 = chart + inspector side by side (fixed min height)
+           Row 2 = filtered results table  (scrollable, max 200px)
+           Row 3 = AI reasoning panel      (scrollable, max 340px)
+        ──────────────────────────────────────────────────────────────── */
+        #view-detail {
+            display:none !important;
+            flex-direction:column;
+            gap:14px;
+            padding:18px 24px;
+            overflow-y:auto;     /* whole detail view scrolls if needed */
+        }
+        #view-detail.on {
+            display:flex !important;
+        }
+
+        /* Top row: chart panel + inspector */
+        .d-top {
+            display:grid;
+            grid-template-columns:2.5fr 1fr;
+            gap:14px;
+            min-height:420px;   /* never collapses */
+            flex-shrink:0;
+        }
+        .vis-panel{
+            background:var(--s2); border:1px solid var(--border);
+            border-radius:10px; padding:22px;
+            display:flex; align-items:center; justify-content:center;
+            overflow:hidden; min-height:380px;
+        }
+        .vis-panel > div { width:100%; height:100%; }
+
+        .ctrl-panel{
+            background:var(--s2); border:1px solid var(--border);
+            border-radius:10px; padding:18px;
+            display:flex; flex-direction:column; gap:14px;
+            overflow-y:auto;
+        }
+        .ctrl-panel h3{
+            font-family:'Syne',sans-serif; font-size:var(--fs-xs);
+            letter-spacing:3px; color:var(--muted);
+            padding-bottom:10px; border-bottom:1px solid var(--border);
+        }
+        .ctrl-g label {
+            display:block; font-size:var(--fs-xs); letter-spacing:1px;
+            color:var(--muted); margin-bottom:6px;
+        }
+        .ctrl-g select { width:100% }
+        .ctrl-g input[type="color"] {
+            width:100%; height:36px; padding:2px;
+            background:transparent; border:1px solid var(--border);
+            border-radius:5px; cursor:pointer;
+        }
+        /* SIZE SLIDER — controls element thickness, not chart zoom */
+        .ctrl-g input[type="range"] {
+            width:100%; -webkit-appearance:none;
+            height:4px; background:var(--borderB); border-radius:2px;
+        }
+        .ctrl-g input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance:none; width:14px; height:14px;
+            background:var(--neon); border-radius:50%; cursor:pointer;
+        }
+        .size-hint {
+            font-size:10px; color:var(--muted); margin-top:3px; line-height:1.4;
+        }
+        .ghost-btn{
+            margin-top:auto; background:transparent;
+            border:1px solid var(--borderB); color:var(--neon);
+            padding:10px; border-radius:5px; font-family:'JetBrains Mono',monospace;
+            font-size:var(--fs-sm); cursor:pointer; transition:all .2s;
+        }
+        .ghost-btn:hover{background:rgba(0,242,254,.08)}
+
+        /* Filtered results table box */
+        .d-results {
+            background:var(--s2); border:1px solid var(--border);
+            border-radius:10px; padding:16px 18px;
+            max-height:220px; overflow-y:auto;
+            flex-shrink:0;
+        }
+        .d-results h4 {
+            font-family:'Syne',sans-serif; font-size:var(--fs-xs);
+            letter-spacing:3px; color:var(--muted); margin-bottom:11px;
+            position:sticky; top:0; background:var(--s2); padding-bottom:6px;
+            border-bottom:1px solid var(--border);
+        }
+        .d-results thead th {
+            font-size:var(--fs-xs); padding:7px 12px;
+            letter-spacing:.5px;
+        }
+        .d-results tbody td {
+            font-size:var(--fs-xs); padding:6px 12px;
+        }
+
+        /* AI Reasoning panel */
+        .r-panel {
+            background:var(--s2); border:1px solid var(--border);
+            border-radius:10px; padding:16px 18px;
+            flex-shrink:0;
+        }
+        .r-panel h4{
+            font-family:'Syne',sans-serif; font-size:var(--fs-xs);
+            letter-spacing:3px; color:var(--muted); margin-bottom:12px;
+        }
+        .r-steps{display:flex;flex-direction:column;gap:10px}
+        .r-step{display:flex;gap:11px;align-items:flex-start}
+        .r-num{
+            width:22px; height:22px; border-radius:50%;
+            background:rgba(0,242,254,.12); border:1px solid var(--borderB);
+            color:var(--neon); font-size:var(--fs-xs); font-weight:700;
+            display:flex; align-items:center; justify-content:center;
+            flex-shrink:0; margin-top:1px;
+        }
+        .r-body{flex:1}
+        .r-title{font-size:var(--fs-sm);font-weight:600;color:var(--text);letter-spacing:.5px}
+        .r-detail{font-size:var(--fs-xs);color:var(--muted);margin-top:4px;line-height:1.7;word-break:break-word}
+        .r-tag{
+            display:inline-block; font-size:10px; padding:2px 8px;
+            border-radius:3px; background:rgba(0,242,254,.08);
+            border:1px solid var(--borderB); color:var(--neon);
+            margin:2px 2px 0 0;
+        }
+        .r-ok{color:#4ade80;font-size:var(--fs-sm)}
+        .r-warn{color:#f59e0b;font-size:var(--fs-sm)}
+
+        /* ─── Loading bar ──────────────────────────────────────────── */
+        .load-bar{
+            height:2px; border-radius:2px; margin-bottom:14px;
+            background:linear-gradient(90deg,var(--neon),var(--accent),var(--purple));
+            background-size:200%;
+            animation:loadSlide 1.2s linear infinite;
+        }
+        @keyframes loadSlide{0%{background-position:200%}100%{background-position:-200%}}
+
+        /* ─── Manual Table Modal ───────────────────────────────────── */
+        .modal-bg{
+            position:fixed; inset:0; z-index:800;
+            background:rgba(0,0,0,.72); backdrop-filter:blur(5px);
+            display:none; align-items:center; justify-content:center;
+        }
+        .modal-bg.open{display:flex}
+        .modal-box{
+            background:var(--surface); border:1px solid var(--borderB);
+            border-radius:12px; width:min(880px,92vw);
+            max-height:88vh; display:flex; flex-direction:column;
+            box-shadow:0 32px 90px rgba(0,0,0,.65),var(--glow);
+        }
+        .modal-head{
+            display:flex; align-items:center; justify-content:space-between;
+            padding:18px 22px; border-bottom:1px solid var(--border);
+        }
+        .modal-head h3{font-family:'Syne',sans-serif;font-size:var(--fs-base);font-weight:700;letter-spacing:1px}
+        .x-btn{
+            background:transparent; border:1px solid var(--border);
+            color:var(--muted); width:28px; height:28px; border-radius:50%;
+            cursor:pointer; font-size:var(--fs-sm); transition:all .2s;
+        }
+        .x-btn:hover{border-color:var(--neon);color:var(--neon)}
+        .modal-body{padding:18px 22px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:14px}
+        .modal-foot{
+            padding:14px 22px; border-top:1px solid var(--border);
+            display:flex; gap:8px; justify-content:flex-end; align-items:center;
+        }
+        .modal-foot .act-btn{width:auto;margin:0;padding:10px 24px}
+
+        .col-builder{
+            padding:13px; background:rgba(0,0,0,.32);
+            border-radius:7px; border:1px dashed var(--border);
+        }
+        .col-builder p{font-size:var(--fs-xs);letter-spacing:1px;color:var(--muted);margin-bottom:9px}
+        .chips{display:flex;flex-wrap:wrap;gap:5px;min-height:26px;margin-bottom:9px}
+        .chip{
+            display:flex; align-items:center; gap:5px;
+            padding:4px 12px; background:rgba(0,242,254,.08);
+            border:1px solid var(--borderB); border-radius:20px;
+            font-size:var(--fs-xs); color:var(--neon);
+        }
+        .chip button{background:transparent;border:none;color:var(--muted);cursor:pointer;font-size:13px;line-height:1}
+        .chip button:hover{color:var(--neon)}
+
+        .col-row{display:flex;gap:7px;align-items:center}
+        .col-row .pro-input{margin:0;flex:1}
+        .plus-btn{
+            background:rgba(0,242,254,.1); border:1px solid var(--borderB);
+            color:var(--neon); width:36px; height:36px; border-radius:5px;
+            cursor:pointer; font-size:20px; display:flex;
+            align-items:center; justify-content:center;
+            transition:all .2s; flex-shrink:0;
+        }
+        .plus-btn:hover{background:rgba(0,242,254,.2)}
+
+        .mt-scroll{overflow-x:auto;max-height:280px;overflow-y:auto}
+        #m-table td input{
+            background:transparent; border:none; color:var(--text);
+            font-family:'JetBrains Mono',monospace; font-size:var(--fs-sm);
+            width:100%; min-width:80px; padding:3px 5px;
+        }
+        #m-table td input:focus{outline:1px solid var(--borderB);border-radius:3px}
+        .del-row{background:transparent;border:none;color:rgba(255,80,80,.4);cursor:pointer;font-size:var(--fs-sm)}
+        .del-row:hover{color:#ff5050}
+
+        /* Scrollbars */
+        ::-webkit-scrollbar{width:4px;height:4px}
+        ::-webkit-scrollbar-track{background:transparent}
+        ::-webkit-scrollbar-thumb{background:rgba(0,242,254,.18);border-radius:2px}
+
+        /* Vega tooltip */
+        #vg-tooltip-element,.vg-tooltip{
+            background:rgba(4,10,26,.97)!important;
+            border:1px solid rgba(0,242,254,.35)!important;
+            border-radius:7px!important; padding:11px 15px!important;
+            font-family:'JetBrains Mono',monospace!important;
+            font-size:var(--fs-sm)!important; color:#dde6f0!important;
+            box-shadow:0 8px 30px rgba(0,0,0,.6)!important;
+            pointer-events:none!important; min-width:130px!important;
+        }
+        #vg-tooltip-element h2,.vg-tooltip h2{display:none!important}
+        #vg-tooltip-element table,.vg-tooltip table{border-collapse:collapse!important;width:100%!important}
+        #vg-tooltip-element td,.vg-tooltip td{
+            padding:4px 0!important; font-size:var(--fs-sm)!important;
+            color:#dde6f0!important; border:none!important;
+        }
+        #vg-tooltip-element td.key,.vg-tooltip td.key{
+            color:#5eaeff!important; padding-right:14px!important;
+            white-space:nowrap!important; font-weight:500!important;
+        }
+        #vg-tooltip-element td.value,.vg-tooltip td.value{
+            color:#00f2fe!important; text-align:right!important; font-weight:500!important;
+        }
+
+        /* Missing column banner */
+        .missing-col-banner{
+            background:rgba(245,158,11,.06); border:1px solid rgba(245,158,11,.25);
+            border-left:3px solid #f59e0b; border-radius:0 8px 8px 0;
+            padding:18px 22px; display:flex; flex-direction:column; gap:12px;
+        }
+        .missing-col-banner .mc-head{
+            display:flex; align-items:center; gap:10px;
+            font-size:var(--fs-base); font-weight:500; color:#fde68a;
+        }
+        .missing-col-banner .mc-understood{
+            font-size:var(--fs-sm); color:var(--text);
+            background:rgba(0,0,0,.25); border-radius:5px;
+            padding:10px 14px; line-height:1.8;
+            border-left:2px solid rgba(0,242,254,.3);
+        }
+        .missing-col-banner .mc-problem{font-size:var(--fs-sm);color:#fcd34d;line-height:1.8}
+        .missing-col-banner .mc-fix{font-size:var(--fs-sm);color:#94a3b8;line-height:1.8}
+        .mc-cols{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+        .mc-col-tag{
+            font-size:var(--fs-xs); padding:3px 9px; border-radius:4px;
+            background:rgba(0,242,254,.08); border:1px solid var(--borderB);
+            color:var(--neon); font-family:'JetBrains Mono',monospace;
+        }
+
+        /* Query error banner */
+        .q-error-banner{
+            background:rgba(255,60,60,.07); border:1px solid rgba(255,60,60,.28);
+            border-left:3px solid #ff4444; border-radius:8px;
+            padding:15px 20px; font-size:var(--fs-sm); color:#ff9090;
+            line-height:1.8; display:flex; align-items:flex-start; gap:12px;
+        }
+        .q-error-banner .err-icon{font-size:18px;flex-shrink:0;margin-top:1px}
+        .q-error-banner strong{color:#ffb0b0;display:block;margin-bottom:5px;font-size:var(--fs-base)}
+        .q-error-banner .err-hint{color:#94a3b8;margin-top:7px;font-size:var(--fs-xs);letter-spacing:.5px}
+
+        /* Query interpretation banner */
+        .interp-banner{
+            background:rgba(0,242,254,.06); border:1px solid rgba(0,242,254,.25);
+            border-left:3px solid var(--neon); border-radius:0 8px 8px 0;
+            padding:13px 18px; font-size:var(--fs-sm); color:var(--text);
+            line-height:1.8; display:flex; align-items:flex-start; gap:13px; flex-shrink:0;
+        }
+        .interp-banner .i-label{
+            font-size:var(--fs-xs); letter-spacing:2px; color:var(--neon);
+            font-family:'Syne',sans-serif; font-weight:700;
+            white-space:nowrap; margin-top:2px; flex-shrink:0;
+        }
+        .interp-banner .i-text{color:var(--text);font-size:var(--fs-base)}
+    </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════════════════
+     WELCOME SCREEN
+════════════════════════════════════════════════════════════════ -->
+<div id="welcome-screen">
+    <div class="w-grid"></div>
+    <div class="w-scan"></div>
+    <div class="orb orb1"></div>
+    <div class="orb orb2"></div>
+    <div class="orb orb3"></div>
+    <div class="w-content">
+        <div class="w-badge">ANALYTICAL ENGINE v2.0</div>
+        <h1 class="w-title" data-text="ChartGPT">Chart<span>GPT</span></h1>
+        <p class="w-sub">Transform raw data into structural intelligence through AI.</p>
+        <button class="w-btn" onclick="enterDashboard()">INITIALIZE SYSTEM ⟶</button>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     APP SHELL
+════════════════════════════════════════════════════════════════ -->
+<div id="app-shell" style="display:none; height:100vh; width:100vw; overflow:hidden; flex-direction:row;">
+
+    <!-- History -->
+    <div class="h-pane">
+        <h4>SESSION LOG</h4>
+        <div id="hist-list"></div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="s-logo">Chart<span>GPT</span></div>
+
+        <!-- Step 1 -->
+        <div id="step-1" class="step-card active">
+            <div class="step-title"><span class="step-num">1</span>CONNECT DATA</div>
+            <div class="dtoggle">
+                <button class="dtoggle-btn on" onclick="setMode('csv',this)">↑ Upload CSV</button>
+                <button class="dtoggle-btn" onclick="setMode('manual',this)">⊞ Manual Table</button>
+            </div>
+            <div id="csv-sec">
+                <input type="file" id="fIn" accept=".csv" class="pro-input">
+                <button class="act-btn" onclick="upload()">ANALYZE FILE</button>
+            </div>
+            <div id="manual-sec" style="display:none">
+                <p style="font-size:var(--fs-xs);color:var(--muted);margin-bottom:8px">Build a custom dataset manually.</p>
+                <button class="act-btn ghost" onclick="openModal()">OPEN TABLE BUILDER</button>
+            </div>
+        </div>
+
+        <!-- Step 2 -->
+        <div id="step-2" class="step-card disabled">
+            <div class="step-title"><span class="step-num">2</span>AI QUERY</div>
+            <textarea id="qIn" class="pro-input" rows="4"
+                placeholder="e.g. sum employee salary of each department..."></textarea>
+            <button class="act-btn" onclick="runQuery()">GENERATE INSIGHTS</button>
+        </div>
+
+        <!-- Edit table button (shown after manual table applied) -->
+        <button class="edit-table-btn" id="edit-table-btn" onclick="editTable()">
+            ✎ EDIT TABLE
+        </button>
+    </div>
+
+    <!-- Main Stage -->
+    <div class="main-stage">
+        <div class="top-nav">
+            <button class="tab-btn on"  onclick="go('table',this)">DATA TABLE</button>
+            <button class="tab-btn"     onclick="go('charts',this)">CHART GALLERY</button>
+            <button class="tab-btn"     onclick="go('detail',this)">DETAIL EDITOR</button>
+            <span class="nav-meta" id="nav-meta">—</span>
+        </div>
+
+        <!-- ── View: Table ─────────────────────────────────────── -->
+        <div id="view-table" class="view on">
+            <div class="meta-row">
+                <div class="stat-box"><div class="stat-v" id="s-cols">—</div><div class="stat-l">COLUMNS</div></div>
+                <div class="stat-box"><div class="stat-v" id="s-rows">—</div><div class="stat-l">TOTAL ROWS</div></div>
+                <div class="stat-box"><div class="stat-v" id="s-filt">—</div><div class="stat-l">FILTERED</div></div>
+            </div>
+            <div class="tbl-wrap">
+                <table id="data-table">
+                    <thead><tr id="dt-head"></tr></thead>
+                    <tbody id="dt-body"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ── View: Chart Gallery ─────────────────────────────── -->
+        <div id="view-charts" class="view">
+            <div class="ai-bar" id="ai-bar" style="display:none"></div>
+            <div class="chart-grid" id="gal-grid"></div>
+        </div>
+
+        <!-- ── View: Detail Editor ────────────────────────────────
+             3 stacked rows:
+               .d-top      = chart + inspector (side by side)
+               .d-results  = filtered data table with scroll
+               .r-panel    = AI reasoning steps
+        ─────────────────────────────────────────────────────────── -->
+        <div id="view-detail" class="view">
+
+            <!-- Row 1: chart + inspector -->
+            <div class="d-top">
+                <div class="vis-panel">
+                    <div id="d-vis"></div>
+                </div>
+                <div class="ctrl-panel">
+                    <h3>CHART INSPECTOR</h3>
+
+                    <div class="ctrl-g">
+                        <label>MARK TYPE</label>
+                        <select id="t-sel" class="pro-input" style="margin:0" onchange="redraw()">
+                            <option value="bar">Bar Chart</option>
+                            <option value="line">Line Chart</option>
+                            <option value="point">Scatter Plot</option>
+                            <option value="arc">Pie / Arc</option>
+                            <option value="area">Area Chart</option>
+                        </select>
+                    </div>
+
+                    <div class="ctrl-g">
+                        <label>ACCENT COLOR</label>
+                        <input type="color" id="c-pick" value="#00f2fe" onchange="redraw()">
+                    </div>
+
+                    <!-- SIZE = element thickness/weight, not chart zoom -->
+                    <div class="ctrl-g">
+                        <label>ELEMENT SIZE — <span id="sz-val">Medium</span></label>
+                        <input type="range" id="sz-range" min="1" max="5" step="1" value="3"
+                            oninput="updateSizeLabel(this.value);redraw()">
+                        <div class="size-hint">
+                            Controls bar width · line thickness · point radius
+                        </div>
+                    </div>
+
+                    <button class="ghost-btn" onclick="dlChart()">↓ EXPORT PNG</button>
+                </div>
+            </div>
+
+            <!-- Row 2: Filtered results table -->
+            <div class="d-results" id="d-results-box">
+                <h4>FILTERED RESULTS</h4>
+                <table id="d-table">
+                    <thead><tr id="d-thead"></tr></thead>
+                    <tbody id="d-tbody"></tbody>
+                </table>
+            </div>
+
+            <!-- Row 3: AI Reasoning -->
+            <div class="r-panel" id="r-panel" style="display:none">
+                <h4>AI REASONING — HOW THE SYSTEM UNDERSTOOD YOUR QUERY</h4>
+                <div class="r-steps" id="r-steps"></div>
+            </div>
+
+        </div><!-- /view-detail -->
+    </div><!-- /main-stage -->
+</div><!-- /app-shell -->
+
+<!-- ══════════════════════════════════════════════════════════════
+     MANUAL TABLE BUILDER MODAL
+════════════════════════════════════════════════════════════════ -->
+<div id="m-modal" class="modal-bg">
+    <div class="modal-box">
+        <div class="modal-head">
+            <h3>⊞ MANUAL TABLE BUILDER</h3>
+            <button class="x-btn" onclick="closeModal()">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="col-builder">
+                <p>DEFINE COLUMNS</p>
+                <div class="chips" id="chips"></div>
+                <div class="col-row">
+                    <input type="text" id="col-in" class="pro-input"
+                        placeholder="Column name, e.g. Name, Salary, Department..."
+                        onkeydown="if(event.key==='Enter')addCol()">
+                    <button class="plus-btn" onclick="addCol()">+</button>
+                </div>
+            </div>
+            <div class="mt-scroll">
+                <table id="m-table" style="width:100%">
+                    <thead><tr id="m-thead"></tr></thead>
+                    <tbody id="m-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+        <div class="modal-foot">
+            <button class="act-btn ghost" onclick="addRow()" style="width:auto;margin:0;padding:9px 20px">+ ADD ROW</button>
+            <button class="act-btn" onclick="submitManual()" style="width:auto;margin:0;padding:9px 24px">APPLY TABLE</button>
+        </div>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     JAVASCRIPT
+════════════════════════════════════════════════════════════════ -->
+<script>
+/* ═══ STATE ════════════════════════════════════════════════════ */
+let hdrs           = [];
+let rawData        = [];
+let filtData       = [];
+let usedCols       = [];
+let specs          = [];
+let detSpec        = null;
+let mCols          = [];
+let mRowData       = [];
+let reasoningSteps = [];
+
+/* Size level → chart mark properties */
+const SIZE_MAP = {
+    1: { bar: { bandSize: 12 }, line: { strokeWidth: 1 }, point: { size: 30 },  area: { strokeWidth: 1 } },
+    2: { bar: { bandSize: 18 }, line: { strokeWidth: 2 }, point: { size: 60 },  area: { strokeWidth: 2 } },
+    3: { bar: { bandSize: 26 }, line: { strokeWidth: 3 }, point: { size: 100 }, area: { strokeWidth: 3 } },
+    4: { bar: { bandSize: 36 }, line: { strokeWidth: 5 }, point: { size: 160 }, area: { strokeWidth: 4 } },
+    5: { bar: { bandSize: 48 }, line: { strokeWidth: 7 }, point: { size: 240 }, area: { strokeWidth: 5 } },
+};
+const SIZE_LABELS = { 1:'X-Small', 2:'Small', 3:'Medium', 4:'Large', 5:'X-Large' };
+
+function updateSizeLabel(v) {
+    document.getElementById('sz-val').textContent = SIZE_LABELS[v] || 'Medium';
+}
+
+/* ═══ STATE RESET ══════════════════════════════════════════════ */
+function resetState() {
+    usedCols       = [];
+    filtData       = [];
+    specs          = [];
+    reasoningSteps = [];
+    detSpec        = null;
+    document.getElementById('gal-grid').innerHTML  = '';
+    document.getElementById('d-vis').innerHTML     = '';
+    document.getElementById('d-thead').innerHTML   = '';
+    document.getElementById('d-tbody').innerHTML   = '';
+    document.getElementById('r-steps').innerHTML   = '';
+    document.getElementById('r-panel').style.display = 'none';
+    document.getElementById('s-filt').textContent  = '—';
+    document.getElementById('nav-meta').textContent = '—';
+    document.querySelectorAll('.interp-banner, .q-error-banner').forEach(e => e.remove());
+    const bar = document.getElementById('ai-bar');
+    if (bar) { bar.style.display = 'none'; bar.innerHTML = ''; }
+}
+
+/* ═══ WELCOME ══════════════════════════════════════════════════ */
+function enterDashboard() {
+    const ws = document.getElementById('welcome-screen');
+    ws.classList.add('hide');
+    setTimeout(() => {
+        ws.style.display = 'none';
+        const shell = document.getElementById('app-shell');
+        shell.style.display = 'flex';
+    }, 900);
+}
+
+/* ═══ INPUT MODE ═══════════════════════════════════════════════ */
+function setMode(mode, btn) {
+    document.querySelectorAll('.dtoggle-btn').forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+    document.getElementById('csv-sec').style.display    = mode === 'csv'    ? 'block' : 'none';
+    document.getElementById('manual-sec').style.display = mode === 'manual' ? 'block' : 'none';
+}
+
+/* ═══ VIEW SWITCHING ═══════════════════════════════════════════ */
+function go(id, btn) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('on'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('on'));
+    const target = document.getElementById('view-' + id);
+    target.classList.add('on');
+    if (btn) btn.classList.add('on');
+    if (id === 'table') highlightCols(usedCols);
+}
+
+function enableStep(n) {
+    for (let i = 1; i <= 2; i++) {
+        const c = document.getElementById('step-' + i);
+        c.classList.remove('active','disabled');
+        if (i === n) c.classList.add('active');
+        else if (i > n) c.classList.add('disabled');
+    }
+}
+
+function showEditBtn(show) {
+    document.getElementById('edit-table-btn').style.display = show ? 'block' : 'none';
+}
+
+function editTable() {
+    document.getElementById('m-modal').classList.add('open');
+    rebuildMT();
+    const rows = document.querySelectorAll('#m-tbody tr');
+    rows.forEach((tr, ri) => {
+        const inputs = tr.querySelectorAll('input');
+        if (mRowData[ri]) {
+            inputs.forEach((inp, ci) => { inp.value = mRowData[ri][ci] || ''; });
+        }
+    });
+}
+
+/* ═══ CSV UPLOAD ═══════════════════════════════════════════════ */
+function upload() {
+    const file = document.getElementById('fIn').files[0];
+    if (!file) return alert2('No File', 'Select a CSV file first.', 'info');
+    const reader = new FileReader();
+    reader.onload = e => {
+        parseCSV(e.target.result);
+        const fd = new FormData(); fd.append('file', file);
+        fetch('/upload', { method: 'POST', body: fd });
+        showEditBtn(false); // hide edit btn for CSV uploads
+    };
+    reader.readAsText(file);
+}
+
+function parseCSV(text) {
+    const lines   = text.trim().split('\n').filter(l => l.trim());
+    const headers = splitCSVLine(lines[0]);
+    const data    = lines.slice(1).map(l => splitCSVLine(l));
+    hdrs     = headers;
+    rawData  = data;
+    filtData = [];
+    usedCols = [];
+    renderTable(headers, data);
+    enableStep(2);
+    go('table', document.querySelectorAll('.tab-btn')[0]);
+    document.getElementById('s-filt').textContent  = '—';
+    document.getElementById('nav-meta').textContent = `${headers.length} cols · ${data.length} rows`;
+}
+
+function splitCSVLine(line) {
+    const result = [];
+    let cur = '', inQ = false;
+    for (const ch of line) {
+        if (ch === '"') inQ = !inQ;
+        else if (ch === ',' && !inQ) { result.push(cur.trim()); cur = ''; }
+        else cur += ch;
+    }
+    result.push(cur.trim());
+    return result;
+}
+
+/* ═══ TABLE RENDER ═════════════════════════════════════════════ */
+function renderTable(headers, rows) {
+    document.getElementById('s-cols').textContent = headers.length;
+    document.getElementById('s-rows').textContent = rawData.length;
+
+    const sample = rows[0] || [];
+    const types  = headers.map((_, i) => {
+        const v = (sample[i] || '').trim();
+        return (v !== '' && !isNaN(parseFloat(v))) ? 'NUM' : 'CAT';
+    });
+
+    document.getElementById('dt-head').innerHTML = headers.map((h, i) =>
+        `<th data-ci="${i}">${h}<span class="type-tag">${types[i]}</span></th>`
+    ).join('');
+
+    const limit = Math.min(rows.length, 100);
+    document.getElementById('dt-body').innerHTML = rows.slice(0, limit).map(row =>
+        '<tr>' + headers.map((_, i) =>
+            `<td data-ci="${i}">${row[i] ?? ''}</td>`
+        ).join('') + '</tr>'
+    ).join('');
+}
+
+/* ═══ COLUMN HIGHLIGHT ═════════════════════════════════════════ */
+function highlightCols(cols) {
+    document.querySelectorAll('#data-table [data-ci]').forEach(el => {
+        el.classList.remove('col-hi', 'col-dim');
+    });
+    if (!cols || !cols.length) return;
+    hdrs.forEach((h, i) => {
+        const used = cols.some(c => c.trim().toLowerCase() === h.trim().toLowerCase());
+        document.querySelectorAll(`#data-table [data-ci="${i}"]`).forEach(el =>
+            el.classList.add(used ? 'col-hi' : 'col-dim')
+        );
+    });
+}
+
+/* ═══ MANUAL TABLE BUILDER ═════════════════════════════════════ */
+function openModal() {
+    document.getElementById('m-modal').classList.add('open');
+    if (mCols.length === 0) {
+        mCols = ['Name', 'Value'];
+        rebuildMT();
+        addRow();
+    }
+}
+function closeModal() { document.getElementById('m-modal').classList.remove('open'); }
+
+function addCol() {
+    const inp  = document.getElementById('col-in');
+    const name = inp.value.trim();
+    if (!name || mCols.includes(name)) { inp.value = ''; return; }
+    mCols.push(name);
+    inp.value = '';
+    rebuildMT();
+}
+function removeCol(i) { mCols.splice(i, 1); rebuildMT(); }
+
+function rebuildMT() {
+    document.getElementById('chips').innerHTML = mCols.map((c, i) =>
+        `<div class="chip">${c}<button onclick="removeCol(${i})">×</button></div>`
+    ).join('');
+    document.getElementById('m-thead').innerHTML =
+        '<th style="width:28px"></th>' +
+        mCols.map(c => `<th style="font-size:var(--fs-xs);letter-spacing:1px;padding:8px 12px">${c}</th>`).join('');
+
+    const existingRows = document.querySelectorAll('#m-tbody tr');
+    const existingData = Array.from(existingRows).map(tr =>
+        Array.from(tr.querySelectorAll('td input')).map(inp => inp.value)
+    );
+    document.getElementById('m-tbody').innerHTML = existingData.map((rd, ri) =>
+        `<tr>
+            <td><button class="del-row" onclick="this.closest('tr').remove()">✕</button></td>
+            ${mCols.map((_, ci) =>
+                `<td><input type="text" class="pro-input" style="margin:0;padding:5px 8px;"
+                    value="${(rd[ci]||'').replace(/"/g,'&quot;')}"></td>`
+            ).join('')}
+        </tr>`
+    ).join('');
+}
+
+function addRow() {
+    if (!mCols.length) { alert2('No Columns','Add at least one column first.','warning'); return; }
+    const tr = document.createElement('tr');
+    tr.innerHTML =
+        `<td><button class="del-row" onclick="this.closest('tr').remove()">✕</button></td>` +
+        mCols.map(() =>
+            `<td><input type="text" class="pro-input" style="margin:0;padding:5px 8px;"></td>`
+        ).join('');
+    document.getElementById('m-tbody').appendChild(tr);
+}
+
+function submitManual() {
+    if (!mCols.length) return;
+    const rows = document.querySelectorAll('#m-tbody tr');
+    mRowData = Array.from(rows).map(tr =>
+        Array.from(tr.querySelectorAll('input')).map(i => i.value)
+    );
+    let csv = mCols.join(',') + '\n';
+    rows.forEach(tr => {
+        csv += Array.from(tr.querySelectorAll('input')).map(i => i.value).join(',') + '\n';
+    });
+    const blob = new Blob([csv], { type:'text/csv' });
+    const file = new File([blob], 'manual_table.csv', { type:'text/csv' });
+    const fd   = new FormData(); fd.append('file', file);
+    fetch('/upload', { method:'POST', body:fd }).then(() => {
+        parseCSV(csv);
+        closeModal();
+        showEditBtn(true);
+        alert2('Table Applied!', `${mCols.length} columns · ${rows.length} rows loaded.`, 'success', 1600);
+    });
+}
+
+/* ═══ QUERY ENGINE ═════════════════════════════════════════════ */
+async function runQuery() {
+    const q = document.getElementById('qIn').value.trim();
+    if (!q)          return alert2('No Query','Enter an analytical query.','warning');
+    if (!hdrs.length) return alert2('No Data','Upload or create a table first.','warning');
+
+    resetState();
+
+    // Add to history panel
+    const d = document.createElement('div'); d.className = 'h-item';
+    d.textContent = `"${q.substring(0,50)}${q.length>50?'…':''}"`;
+    d.onclick = () => document.getElementById('qIn').value = q;
+    document.getElementById('hist-list').prepend(d);
+
+    go('charts', document.querySelectorAll('.tab-btn')[1]);
+    const bar  = document.getElementById('ai-bar');
+    const grid = document.getElementById('gal-grid');
+    bar.style.display = 'block';
+    bar.innerHTML = '<div class="load-bar"></div>AI engine is processing your query…';
+    grid.innerHTML = '';
+
+    try {
+        const res  = await fetch('/generate', {
+            method:'POST', headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({ query: q })
+        });
+        const data = await res.json();
+
+        /* ── Missing column ───────────────────────────────── */
+        if (data.query_not_feasible) {
+            bar.style.display = 'none';
+            const colTags = (data.available_columns || [])
+                .map(c => `<span class="mc-col-tag">${c}</span>`).join('');
+            grid.innerHTML = `
+                <div class="missing-col-banner">
+                    <div class="mc-head">⚠ Cannot answer — missing column in your dataset</div>
+                    <div class="mc-understood">
+                        <strong style="color:var(--neon);font-size:var(--fs-xs);letter-spacing:1px">I UNDERSTOOD YOUR QUERY AS</strong><br>
+                        ${data.interpretation || ''}
+                    </div>
+                    <div class="mc-problem"><strong>Problem:</strong> Your table has no
+                        <strong>${data.missing_concept || 'required'}</strong> column,
+                        so this query cannot be answered.</div>
+                    <div class="mc-fix"><strong>How to fix:</strong>
+                        ${data.missing_fix || 'Add the required column to your table.'}<br><br>
+                        <strong>Your current columns:</strong>
+                        <div class="mc-cols">${colTags}</div></div>
+                </div>`;
+            return;
+        }
+
+        /* ── Gibberish / invalid ──────────────────────────── */
+        if (data.query_invalid) {
+            bar.style.display = 'none';
+            grid.innerHTML = `
+                <div class="q-error-banner">
+                    <span class="err-icon">⊘</span>
+                    <div>
+                        <strong>Query not recognised</strong>${data.error}
+                        <div class="err-hint">
+                            TRY: "show products with revenue above 10000" &nbsp;·&nbsp;
+                            "total revenue by region" &nbsp;·&nbsp;
+                            "top 3 employees by salary"
+                        </div>
+                    </div>
+                </div>`;
+            return;
+        }
+
+        /* ── No matching records ──────────────────────────── */
+        if (data.error && (!data.specs || !data.specs.length)) {
+            bar.innerHTML = `⚠ ${data.error}`;
+            return;
+        }
+        if (data.error) return alert2('Error', data.error, 'error');
+
+        usedCols       = data.used_columns    || [];
+        filtData       = data.filtered_rows   || [];
+        specs          = data.specs           || [];
+        reasoningSteps = data.reasoning_steps || [];
+        const interp   = data.interpretation  || '';
+
+        /* Show interpretation banner */
+        if (interp) {
+            const ib = document.createElement('div');
+            ib.className = 'interp-banner';
+            ib.innerHTML = `<span class="i-label">UNDERSTOOD AS</span>
+                            <span class="i-text">${interp}</span>`;
+            grid.prepend(ib);
+        }
+
+        /* Fallback warning */
+        if (data.fallback_warning) {
+            const warn = document.createElement('div');
+            warn.className = 'q-error-banner';
+            warn.style.cssText = 'border-left-color:#f59e0b;background:rgba(245,158,11,.07);border-color:rgba(245,158,11,.28);color:#fcd34d';
+            warn.innerHTML = `<span class="err-icon">⚡</span>
+                <div><strong style="color:#fde68a">AI engine offline — keyword mode active</strong>
+                ${data.fallback_warning}
+                <div class="err-hint">Run: ollama serve</div></div>`;
+            grid.prepend(warn);
+        }
+
+        document.getElementById('s-filt').textContent  = data.filtered_count ?? filtData.length;
+        document.getElementById('nav-meta').textContent =
+            `${data.filtered_count ?? filtData.length} matched · ${usedCols.length ? usedCols.join(', ') : 'no filter'}`;
+
+        bar.innerHTML = `✓ ${data.ai_insight || 'Analysis complete.'}` +
+            (usedCols.length ? `<span style="color:var(--muted);margin-left:16px">[ ${usedCols.join(', ')} ]</span>` : '');
+
+        highlightCols(usedCols);
+
+        /* Render gallery cards */
+        specs.forEach((sp, idx) => {
+            const ct   = (typeof sp.mark === 'string' ? sp.mark : sp.mark?.type) || 'bar';
+            const card = document.createElement('div');
+            card.className = 'c-card';
+            card.innerHTML = `
+                <div class="c-label">
+                    OPTION 0${idx+1}
+                    <span class="c-type-badge">${ct.toUpperCase()}</span>
+                </div>
+                <div id="gv-${idx}"></div>`;
+            card.onclick = () => openDetail(sp);
+            grid.appendChild(card);
+
+            const ts = JSON.parse(JSON.stringify(sp));
+            ts.width  = 300; ts.height = 200; ts.background = 'transparent';
+            vegaEmbed(`#gv-${idx}`, ts, {
+                actions : false,
+                tooltip : { theme: 'custom' }
+            }).catch(() => {});
+        });
+
+    } catch(e) {
+        console.error(e);
+        alert2('Connection Error','Could not reach backend.','error');
+    }
+}
+
+/* ═══ DETAIL VIEW ══════════════════════════════════════════════ */
+function openDetail(sp) {
+    detSpec = JSON.parse(JSON.stringify(sp));
+    go('detail', document.querySelectorAll('.tab-btn')[2]);
+
+    const mt = typeof sp.mark === 'string' ? sp.mark : (sp.mark?.type || 'bar');
+    document.getElementById('t-sel').value = mt;
+    if (sp.mark?.color) document.getElementById('c-pick').value = sp.mark.color;
+    updateSizeLabel(document.getElementById('sz-range').value);
+
+    /* Populate filtered results table */
+    const box = document.getElementById('d-results-box');
+    if (filtData.length) {
+        box.style.display = 'block';
+        const cols = Object.keys(filtData[0]);
+        document.getElementById('d-thead').innerHTML = cols.map(c => `<th>${c}</th>`).join('');
+        document.getElementById('d-tbody').innerHTML = filtData.slice(0, 50).map(row =>
+            '<tr>' + cols.map(c => `<td>${row[c] ?? ''}</td>`).join('') + '</tr>'
+        ).join('');
+    } else {
+        box.style.display = 'none';
+    }
+
+    renderReasoningSteps();
+    redraw();
+}
+
+function renderReasoningSteps() {
+    const panel   = document.getElementById('r-panel');
+    const stepsEl = document.getElementById('r-steps');
+    if (!reasoningSteps || !reasoningSteps.length) { panel.style.display = 'none'; return; }
+    panel.style.display = 'block';
+
+    const stepLabels = {
+        0: 'Plain-English interpretation',
+        1: 'Which columns are needed?',
+        2: 'Any row filters?',
+        3: 'Any aggregation (count / sum / average)?',
+        4: 'What chart type fits best?',
+        5: 'Which column on X and Y axis?',
+        6: 'Any sorting or row limits?',
+        7: 'Self-verification check',
+    };
+
+    stepsEl.innerHTML = reasoningSteps.map(s => {
+        const r = s.result || {};
+        let detail = '';
+
+        if (s.step === 0) {
+            detail = `<em style="color:var(--text)">${(r.interpretation||'').replace(/</g,'&lt;')}</em>`;
+        } else if (s.step === 1) {
+            const cols = r.selected_columns || [];
+            detail = cols.length
+                ? cols.map(c => `<span class="r-tag">${c}</span>`).join('')
+                : '<span style="color:var(--muted)">all columns</span>';
+        } else if (s.step === 2) {
+            const filters = r.filters || [];
+            detail = filters.length
+                ? filters.map(f => `<span class="r-tag">${f.column} ${f.operator} ${JSON.stringify(f.value)}</span>`).join('')
+                : '<span style="color:var(--muted)">no filters needed</span>';
+        } else if (s.step === 3) {
+            if (r.aggregate && r.aggregate !== 'null') {
+                detail = `<span class="r-tag">${r.aggregate}(${r.agg_column||'?'})</span>`;
+                if (r.group_by) detail += ` grouped by <span class="r-tag">${r.group_by}</span>`;
+            } else {
+                detail = '<span style="color:var(--muted)">no aggregation</span>';
+            }
+        } else if (s.step === 4) {
+            detail = `<span class="r-tag">${r.chart_type||'bar'}</span>`;
+            if (r.suggested_charts) detail += '  also: ' + r.suggested_charts.map(t => `<span class="r-tag">${t}</span>`).join('');
+        } else if (s.step === 5) {
+            detail = `X: <span class="r-tag">${r.x_field||'auto'}</span> &nbsp; Y: <span class="r-tag">${r.y_field||'auto'}</span>`;
+        } else if (s.step === 6) {
+            if (r.sort_by) {
+                detail = `sort by <span class="r-tag">${r.sort_by}</span> <span class="r-tag">${r.sort_order||'asc'}</span>`;
+                if (r.limit) detail += ` &nbsp; top <span class="r-tag">${r.limit}</span>`;
+            } else {
+                detail = '<span style="color:var(--muted)">no sorting</span>';
+            }
+        } else if (s.step === 7) {
+            if (r.verified) {
+                detail = '<span class="r-ok">✓ Plan verified — all conditions correctly captured</span>';
+            } else {
+                const issues = (r.issues||[]).join('; ') || 'issues auto-corrected';
+                detail = `<span class="r-warn">⚠ Auto-corrected: ${issues}</span>`;
+            }
+        }
+
+        return `<div class="r-step">
+            <div class="r-num">${s.step}</div>
+            <div class="r-body">
+                <div class="r-title">${stepLabels[s.step] || s.title}</div>
+                <div class="r-detail">${detail}</div>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+/* ═══ REDRAW — size slider controls element weight, not chart zoom ═ */
+function redraw() {
+    if (!detSpec) return;
+    const sp    = JSON.parse(JSON.stringify(detSpec));
+    const level = parseInt(document.getElementById('sz-range').value) || 3;
+    const mt    = document.getElementById('t-sel').value;
+    const col   = document.getElementById('c-pick').value;
+    const smap  = SIZE_MAP[level] || SIZE_MAP[3];
+
+    /* Chart fills the vis-panel — use container width, fixed height */
+    sp.width      = 'container';
+    sp.height     = 360;
+    sp.background = 'transparent';
+
+    /* Apply mark */
+    if (typeof sp.mark === 'string') sp.mark = { type: sp.mark };
+    sp.mark.type  = mt;
+    sp.mark.color = col;
+
+    /* Apply size properties per mark type */
+    if (mt === 'bar') {
+        // bandSize controls how wide each bar is
+        if (!sp.encoding) sp.encoding = {};
+        if (!sp.encoding.x) sp.encoding.x = {};
+        sp.encoding.x.bandSize = smap.bar.bandSize;
+        // also set via config for bar charts
+        if (!sp.config) sp.config = {};
+        sp.config.bar = { bandSize: smap.bar.bandSize };
+    } else if (mt === 'line' || mt === 'area') {
+        sp.mark.strokeWidth = smap.line.strokeWidth;
+        if (mt === 'area') sp.mark.fillOpacity = 0.3;
+    } else if (mt === 'point') {
+        sp.mark.size = smap.point.size;
+    }
+
+    /* Fix arc encoding */
+    if (mt === 'arc') {
+        const enc = sp.encoding || {};
+        sp.encoding = {
+            theta  : enc.y || enc.theta || { field: 'value', type: 'quantitative' },
+            color  : enc.x || enc.color || { field: 'category', type: 'nominal' },
+            tooltip: enc.tooltip || [],
+        };
+    }
+
+    vegaEmbed('#d-vis', sp, {
+        actions  : false,
+        renderer : 'canvas',
+        tooltip  : { theme: 'custom' }
+    }).catch(() => {});
+}
+
+function dlChart() {
+    const cv = document.querySelector('#d-vis canvas');
+    if (!cv) return alert2('No Chart','Render a chart first.','info');
+    const a = document.createElement('a');
+    a.download = `ChartGPT_${Date.now()}.png`;
+    a.href     = cv.toDataURL('image/png', 1);
+    a.click();
+}
+
+/* ═══ SWEET ALERT WRAPPER ══════════════════════════════════════ */
+function alert2(title, text, icon, timer = 0) {
+    const cfg = {
+        title, text, icon,
+        background       : '#080f20',
+        color            : '#dde6f0',
+        confirmButtonColor: '#00f2fe',
+    };
+    if (timer) { cfg.timer = timer; cfg.showConfirmButton = false; }
+    Swal.fire(cfg);
+}
+</script>
+</body>
+</html>
