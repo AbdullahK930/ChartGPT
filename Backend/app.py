@@ -8,21 +8,22 @@ import re
 import requests
 
 app = Flask(__name__)
-app.secret_key= os.environ.get ("chartgpt_secure_session_key_2026")
-app.secret_key = os.environ.get("SECRET_KEY", "chartgpt_secure_session_key_2026")
 
-app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get("DATABASE_URL", 'postgresql://postgres:Allahisgreat1@localhost:5432/chartgpt_db')
-base_dir      = os.path.dirname(os.path.abspath(__file__))
+base_dir     = os.path.dirname(os.path.abspath(__file__))
+project_root = os.path.dirname(base_dir)
+
+app.secret_key          = os.environ.get("SECRET_KEY", "chartgpt_secure_session_key_2026")
+app.template_folder     = os.path.join(project_root, 'Frontend')
+app.static_folder       = os.path.join(base_dir, 'static')
+app.static_url_path     = '/static'
+
 UPLOAD_FOLDER = os.path.join(base_dir, 'uploads')
 if not os.path.exists(UPLOAD_FOLDER):
     os.makedirs(UPLOAD_FOLDER)
 
-project_root        = os.path.dirname(base_dir)
-app.template_folder = os.path.join(project_root, 'Frontend')
-app.static_folder   = os.path.join(project_root, 'Frontend')
-file_path           = os.path.join(UPLOAD_FOLDER, "active_data.csv")
+file_path = os.path.join(UPLOAD_FOLDER, "active_data.csv")
 
-app.config['SQLALCHEMY_DATABASE_URI']        = 'postgresql://postgres:Allahisgreat1@localhost:5432/chartgpt_db'
+app.config['SQLALCHEMY_DATABASE_URI']        = os.environ.get("DATABASE_URL", 'postgresql://postgres:Allahisgreat1@localhost:5432/chartgpt_db')
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 db = SQLAlchemy(app)
 

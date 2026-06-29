@@ -747,7 +747,7 @@
                     <!-- SIZE = element thickness/weight, not chart zoom -->
                     <div class="ctrl-g">
                         <label>ELEMENT SIZE — <span id="sz-val">Medium</span></label>
-                        <input type="range" id="sz-range" min="1" max="5" step="1" value="3"
+                        <input type="range" id="sz-range" min="1" max="5" value="3" 
                             oninput="updateSizeLabel(this.value);redraw()">
                         <div class="size-hint">
                             Controls bar width · line thickness · point radius
@@ -1327,19 +1327,18 @@ function redraw() {
 
     /* Apply size properties per mark type */
     if (mt === 'bar') {
-        // bandSize controls how wide each bar is
-        if (!sp.encoding) sp.encoding = {};
-        if (!sp.encoding.x) sp.encoding.x = {};
-        sp.encoding.x.bandSize = smap.bar.bandSize;
-        // also set via config for bar charts
-        if (!sp.config) sp.config = {};
-        sp.config.bar = { bandSize: smap.bar.bandSize };
-    } else if (mt === 'line' || mt === 'area') {
-        sp.mark.strokeWidth = smap.line.strokeWidth;
-        if (mt === 'area') sp.mark.fillOpacity = 0.3;
-    } else if (mt === 'point') {
-        sp.mark.size = smap.point.size;
+    if (!sp.config) sp.config = {};
+    sp.config.bar = { bandSize: smap.bar.bandSize };
+    // remove the encoding bandSize line - it doesn't work
+    if (sp.encoding && sp.encoding.x) {
+        delete sp.encoding.x.bandSize;
     }
+} else if (mt === 'line' || mt === 'area') {
+    sp.mark.strokeWidth = smap.line.strokeWidth;
+    if (mt === 'area') sp.mark.fillOpacity = 0.3;
+} else if (mt === 'point') {
+    sp.mark.size = smap.point.size;
+}
 
     /* Fix arc encoding */
     if (mt === 'arc') {
